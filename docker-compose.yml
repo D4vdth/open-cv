@@ -1,0 +1,39 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      # Puppeteer talks to itself via localhost inside the container
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+    shm_size: '256mb'               # Required by Chromium for stable rendering
+    tmpfs:
+      - /tmp:size=256m,mode=1777    # Chromium writes temp files here; memory-backed, nothing persists
+    security_opt:
+      - no-new-privileges:true      # Prevents setuid/setgid privilege escalation
+    cap_drop:
+      - ALL                         # Drop all Linux capabilities
+    cap_add:
+      - SYS_PTRACE                  # Chromium's crashpad handler needs ptrace to inspect its own crash state
+    depends_on:
+      - ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e",
+             "require('http').get('http://localhost:3000',r=>process.exit(r.statusCode<400?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+
+  ollama:
+    image: ollama/ollama:0.9.0
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  ollama_data:

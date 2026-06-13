@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.env*
+*.log
+.DS_Store
+Thumbs.db
+pnpm-debug.log*
+.pnpm-store
+package-lock.json
